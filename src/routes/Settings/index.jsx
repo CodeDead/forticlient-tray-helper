@@ -1,7 +1,6 @@
 import React from 'react';
 import { Button, Checkbox, Container, Grid, Stack } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
-import classes from './settings.module.css';
 import useForticlientContext from '../../context/ForticlientContext/useForticlientContext.js';
 import useDocumentTitle from '../../hooks/useDocumentTitle/index.js';
 import {
@@ -12,6 +11,7 @@ import {
   saveAutoStartFortiClient,
   saveQuitFortiClientOnExit,
 } from '../../lib/forticlient.js';
+import classes from './settings.module.css';
 
 const Settings = () => {
   useDocumentTitle('Settings | CodeDead');

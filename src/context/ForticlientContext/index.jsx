@@ -1,6 +1,6 @@
 import React from 'react';
-import { ForticlientContext } from './context.js';
 import useForticlient from '../../hooks/useForticlient/index.js';
+import { ForticlientContext } from './context.js';
 
 /**
  * Provide a single shared FortiClient status instance to the whole app, so

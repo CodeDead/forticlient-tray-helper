@@ -1,8 +1,8 @@
 import React from 'react';
 import { Accordion, Container, Title } from '@mantine/core';
-import classes from './about.module.css';
 import AboutCard from '../../components/AboutCard/index.jsx';
 import useDocumentTitle from '../../hooks/useDocumentTitle/index.js';
+import classes from './about.module.css';
 
 const About = () => {
   useDocumentTitle('About forticlient-tray-helper | CodeDead');

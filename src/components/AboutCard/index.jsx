@@ -1,8 +1,8 @@
 import React from 'react';
 import { Card, Avatar, Text, Group, Button } from '@mantine/core';
-import classes from './aboutcard.module.css';
 import banner from '../../assets/about-banner.png';
 import openExternal from '../../lib/openExternal.js';
+import classes from './aboutcard.module.css';
 
 const AboutCard = ({ className }) => (
   <Card withBorder radius="md" className={className}>

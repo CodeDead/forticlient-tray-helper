@@ -1,8 +1,8 @@
 import React from 'react';
 import { Title, Text, Button, Container, Group } from '@mantine/core';
 import { useNavigate } from 'react-router';
-import classes from './notfound.module.css';
 import useDocumentTitle from '../../hooks/useDocumentTitle/index.js';
+import classes from './notfound.module.css';
 
 const NotFound = () => {
   const navigate = useNavigate();

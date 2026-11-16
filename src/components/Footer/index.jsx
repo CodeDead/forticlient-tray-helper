@@ -5,8 +5,8 @@ import {
   IconBrandGithub,
   IconBrandMastodon,
 } from '@tabler/icons-react';
-import classes from './footer.module.css';
 import openExternal from '../../lib/openExternal.js';
+import classes from './footer.module.css';
 
 const Footer = () => (
   <Container className={classes.inner}>
