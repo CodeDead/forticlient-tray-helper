@@ -8,6 +8,9 @@ use std::os::unix::process::CommandExt;
 /// FortiClient service name
 const FORTICLIENT_SERVICE: &str = "forticlient.service";
 
+/// systemd-resolved service name
+const RESOLVED_SERVICE: &str = "systemd-resolved.service";
+
 /// FortiClient CLI; the /usr/bin/forticlient symlink created by the installer
 /// points here. Prefer the absolute path so a minimal PATH (autostart,
 /// desktop files) cannot break the CLI lookups.
@@ -380,20 +383,67 @@ pub(crate) fn start_forticlient_sync() -> Result<(), String> {
     spawn_detached(cli, &["gui", "show"])
 }
 
-/// Stop the forticlient service (if active) and kill the GUI and tray
-/// launcher processes. Serialized via the global operation lock.
+/// Best-effort disconnect of any active VPN session so FortiClient can tear
+/// down its tunnel and restore `/etc/resolv.conf` before the service stops.
+/// Waits up to `timeout` and kills the CLI process if it hangs.
+///
+/// # Arguments
+///
+/// - `cli`: The resolved FortiClient CLI path
+/// - `timeout`: The maximum [std::time::Duration] to wait for the disconnect
+fn disconnect_vpn(cli: &str, timeout: std::time::Duration) {
+    let Ok(mut child) = Command::new(cli)
+        .args(["vpn", "disconnect"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+    else {
+        return;
+    };
+
+    let deadline = std::time::Instant::now() + timeout;
+    loop {
+        match child.try_wait() {
+            Ok(Some(_)) | Err(_) => return,
+            Ok(None) if std::time::Instant::now() >= deadline => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return;
+            }
+            Ok(None) => std::thread::sleep(std::time::Duration::from_millis(100)),
+        }
+    }
+}
+
+/// Disconnect any active VPN, kill the GUI and tray launcher processes, stop
+/// the forticlient service (if active), and restart systemd-resolved when
+/// active so stale VPN DNS entries are cleared from its Global scope.
+/// Serialized via the global operation lock.
 ///
 /// # Returns
 ///
 /// A Result containing an empty OK or an error message
 pub(crate) fn stop_forticlient_sync() -> Result<(), String> {
     let _guard = op_guard();
+    let active = service_is_active()?;
+    if active && let Some(cli) = resolve_cli() {
+        disconnect_vpn(cli, std::time::Duration::from_secs(10));
+    }
     pkill(&["-f", "/opt/forticlient/gui/"])?;
     pkill(&["-f", "fortitraylauncher"])?;
     pkill(&["-x", "fortitray"])?;
     pkill(&["-x", "FortiClient"])?;
-    if service_is_active()? {
-        run_pkexec(&["systemctl", "stop", FORTICLIENT_SERVICE])?;
+    if active {
+        // Stop forticlient and restart systemd-resolved in a single pkexec
+        // invocation so the user only gets one polkit prompt
+        let script = format!(
+            "set -e\n\
+             systemctl stop {FORTICLIENT_SERVICE}\n\
+             if systemctl is-active --quiet {RESOLVED_SERVICE}; then \
+             systemctl restart {RESOLVED_SERVICE}; fi"
+        );
+        run_pkexec(&["/bin/sh", "-c", script.as_str()])?;
     }
     Ok(())
 }
